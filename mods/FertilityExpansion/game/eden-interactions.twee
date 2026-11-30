@@ -101,7 +101,9 @@
 		<<childSelect _edenInteractionEvent.childId>>
 		<<if !_edenInteractionEvent.completed>>
 			<<set _edenInteractionResult to window.EdenInteractions.completeStageInteraction($eden, window.EdenChildData.collection(), _edenInteractionEvent)>>
-			<<if _edenInteractionResult.ok>><<childInteratedWith _edenInteractionEvent.childId>><</if>>
+			<<if _edenInteractionResult.ok>>
+				<<if Macro.has("childInteractedWith")>><<childInteractedWith _edenInteractionEvent.childId>><<else>><<childInteratedWith _edenInteractionEvent.childId>><</if>>
+			<</if>>
 		<<else>>
 			<<set _edenInteractionResult to { ok: false, gain: 0 }>>
 		<</if>>

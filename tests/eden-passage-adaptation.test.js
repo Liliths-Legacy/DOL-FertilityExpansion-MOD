@@ -7,8 +7,15 @@ const modules = path.join(__dirname, "../mods/FertilityExpansion/modules");
 const read = name => fs.readFileSync(path.join(modules, name + ".js"), "utf8");
 const runtimePath = process.env.DOL_0512_HTML || path.resolve(__dirname, "../../DoL-0.5.12.13-Lyra-1.0.1a-goose-1004.1/Degrees of Lewdity.html");
 const native = fs.existsSync(runtimePath) ? fs.readFileSync(runtimePath, "utf8").match(/<script[^>]*id="twine-user-script"[^>]*>([\s\S]*?)<\/script>/)[1] : null;
-const actualRuntime = { skip: native ? false : "Set DOL_0512_HTML for native contact conception tests" };
+const sourceTree = process.env.DOL_GAME_SOURCE;
+const sourceFiles = sourceTree ? fs.readdirSync(sourceTree, { recursive: true }).filter(file => file.endsWith(".js")) : [];
+const actualRuntime = { skip: native || sourceTree ? false : "Set DOL_0512_HTML or DOL_GAME_SOURCE for native conception tests" };
 function nativeFile(name) {
+	if (sourceTree) {
+		const file = sourceFiles.find(file => path.basename(file) === name);
+		assert.ok(file, name);
+		return fs.readFileSync(path.join(sourceTree, file), "utf8");
+	}
 	const headers = [...native.matchAll(/\/\* twine-user-script #\d+: "([^"]+)" \*\//g)];
 	const i = headers.findIndex(h => h[1].endsWith("\\" + name)); assert.ok(i >= 0, name);
 	return native.slice(headers[i].index + headers[i][0].length, headers[i + 1]?.index ?? native.length);
@@ -26,7 +33,7 @@ function fixture({ records = true, enabled = true, actual = false } = {}) {
 	if (records) { vars.pregnancies = []; vars.childRecords = []; }
 	const setup = { pregnancy: { canBePregnant: ["Alex"], canImpregnatePlayer: ["Alex"], infertile: ["Bailey", "Leighton"],
 		typesEnabled: ["human", "wolf", "wolfboy", "wolfgirl", "hawk", "harpy"], randomAlwaysKeep: [] } };
-	const npc = Object.fromEntries(vars.NPCNameList.map(name => [name, { type: "human", vagina: "exist", penis: "exist", skincolour: "white", pregnancy: { enabled: true, cycleDay: 14, cycleDaysTotal: 28, cycleDangerousDay: 10, pills: null } }]));
+	const npc = Object.fromEntries(vars.NPCNameList.map(name => [name, { type: "human", vagina: "exist", penis: "exist", skincolour: 20, pregnancy: { enabled: true, cycleDay: 14, cycleDaysTotal: 28, cycleDangerousDay: 10, pills: null } }]));
 	let updates = 0;
 	const context = vm.createContext({ V: vars, C: { npc }, setup, document: {}, $: () => ({ on() {} }),
 		Wikifier: function() {
@@ -176,6 +183,96 @@ test("legacy silly mode still calls the original helper and realistic mode does 
 	f.api.recordGwylanFairyContact("Gwylan", "human", "hand"); assert.equal(calls.length, 2);
 	f.vars.settings.pregnancyType = "realistic";
 	assert.equal(f.api.recordGwylanFairyContact("Gwylan", "human", "kiss"), false); assert.equal(calls.length, 2);
+});
+
+function ritualFixture() {
+	const f = fixture({ actual: true });
+	for (const [file, name] of [["sextoys.js", "npcHasStrapon"], ["ingame.js", "condomState"], ["base-clothing.js", "playerChastity"]]) {
+		const source = nativeFile(file);
+		const start = source.indexOf("function " + name + "(");
+		const end = source.indexOf("window." + name + " =", start);
+		assert.ok(start >= 0 && end > start, name);
+		vm.runInContext(source.slice(start, end), f.context);
+	}
+	f.vars.NPCList.push({ fullDescription: "Gwylan" });
+	f.vars.sexRitual = { penetrated: "penis" };
+	f.vars.vaginause = "penis";
+	f.vars.worn.genitals = { type: [] };
+	f.api.apply();
+	return f;
+}
+
+test("ritual exposure uses the native donor, chance and lifespan in each mode", actualRuntime, () => {
+	const f = ritualFixture();
+	f.vars.settings.basePlayerPregnancyChance = 0;
+	f.api.recordGwylanRitualExposure("vagina");
+	assert.equal(f.vars.pregnancies.length, 0);
+	f.vars.settings.basePlayerPregnancyChance = 100;
+	f.api.recordGwylanRitualExposure("vagina");
+	assert.deepEqual(f.vars.pregnancies.map(p => [p.carrier, p.donor, p.orifice]), [["pc", "Gwylan", "vagina"]]);
+	f.api.recordGwylanRitualExposure("vagina");
+	assert.equal(f.vars.pregnancies.length, 1);
+	const g = ritualFixture();
+	g.vars.settings.pregnancyType = "realistic";
+	g.api.recordGwylanRitualExposure("vagina");
+	assert.equal(g.vars.pregnancies.length, 0);
+	assert.equal(g.vars.cumLoads.vagina.length, 1);
+	assert.equal(g.vars.cumLoads.vagina[0].donor, "Gwylan");
+	assert.ok(g.vars.cumLoads.vagina[0].lifespan > 0);
+	g.context.Time.date.timeStamp += 86400;
+	g.context.rollAndRecordConception("vagina");
+	assert.equal(g.vars.pendingPregnancies.vagina.donor, "Gwylan");
+	g.context.Time.date.timeStamp += g.context.PregnancyConstants.implantationWindow;
+	g.context.hourlyPregnancyUpdate();
+	assert.deepEqual(g.vars.pregnancies.map(p => [p.carrier, p.donor]), [["pc", "Gwylan"]]);
+});
+
+test("Gwylan's willingness does not affect either conception direction", actualRuntime, () => {
+	for (const status of [undefined, [], ["heat"], ["wantsPregnancy"]]) {
+		const f = ritualFixture();
+		f.context.T.gwylanStatus = status;
+		assert.equal(f.api.allowsGwylanPregnancy(), true);
+		// The player's ritual climax calls this native roll directly.
+		f.context.npcPregnancyRoll("Gwylan", "human", "pc", "human", "vagina");
+		f.api.recordGwylanRitualExposure("vagina");
+		assert.deepEqual(f.vars.pregnancies.map(p => [p.carrier, p.donor]), [["Gwylan", "pc"], ["pc", "Gwylan"]]);
+		assert.equal(f.context.T.gwylanStatus, status);
+	}
+});
+
+test("ritual requires the current option and actual unprotected contact", actualRuntime, () => {
+	const f = ritualFixture();
+	f.vars.settings.pregnancyType = "realistic";
+	for (const [object, key, value] of [
+		[f.vars.options.eden, "allowSterilePregnancy", false], [f.vars, "activeNightmare", true],
+		[f.vars, "replayScene", {}], [f.vars, "statFreeze", true], [f.vars, "disableImpregnation", true],
+		[f.vars, "disableNormalImpregnation", true], [f.vars.sexRitual, "penetrated", false],
+		[f.vars, "vaginause", 0], [f.vars.player, "vaginaExist", false], [f.npc.Gwylan, "penis", "none"],
+		[f.vars.NPCList[0], "fullDescription", "Alex"], [f.vars.NPCList[0], "condom", { worn: true, state: "new" }],
+		[f.vars.NPCList[0], "strapon", { state: "worn" }], [f.vars.worn.genitals, "type", ["hidden"]],
+		[f.vars.settings, "playerPregnancyHumanEnabled", false],
+	]) {
+		const previous = object[key];
+		object[key] = value;
+		f.api.recordGwylanRitualExposure("vagina");
+		assert.equal(f.vars.cumLoads.vagina.length, 0, key);
+		object[key] = previous;
+	}
+	f.vars.anususe = "penis";
+	f.api.recordGwylanRitualExposure("anus");
+	assert.equal(f.vars.cumLoads.anus.length, 0);
+	f.vars.settings.analPregnancy = "always";
+	f.api.recordGwylanRitualExposure("anus");
+	assert.equal(f.vars.cumLoads.anus.length, 1);
+});
+
+test("ritual narration and fairy contact cannot supply an extra pregnancy roll", actualRuntime, () => {
+	const f = ritualFixture();
+	for (let turn = 0; turn < 3; turn++) {
+		assert.equal(f.api.allowsGwylanPregnancy(), true);
+		f.api.recordGwylanFairyContact("Gwylan", "human", "kiss");
+	}
+	assert.equal(f.vars.pregnancies.length, 0);
 });
 
 function interactionFixture(records) {

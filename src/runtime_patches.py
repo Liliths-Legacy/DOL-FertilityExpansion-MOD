@@ -18,6 +18,8 @@ def select_runtime_patches(boot, game_version):
             continue
         selected = []
         for parameter in addon.get("params", []):
+            if parameter.pop("edenRecordsOnly", False) and not records:
+                continue
             if "edenRecords" in parameter:
                 variant = parameter.pop("edenRecords")
                 if records:

@@ -90,10 +90,11 @@ def validate_mods():
                     errors.append(f"{mod_dir.name}: source passage not found: {passage_name}")
                     continue
                 find_string = parameter.get("findString")
-                if find_string and source.count(find_string) != 1:
-                    errors.append(
-                        f"{mod_dir.name}: expected one findString match in passage {passage_name}, found {source.count(find_string)}: {find_string}"
-                    )
+                if find_string:
+                    count = source.count(find_string)
+                    if count == 0 or (count != 1 and not parameter.get("all")):
+                        expected = "at least one" if parameter.get("all") else "one"
+                        errors.append(f"{mod_dir.name}: expected {expected} findString match in passage {passage_name}, found {count}: {find_string}")
                 replace_file = parameter.get("replaceFile")
                 if replace_file and not (mod_dir / replace_file).is_file():
                     errors.append(f"{mod_dir.name}: replaceFile not found: {replace_file}")

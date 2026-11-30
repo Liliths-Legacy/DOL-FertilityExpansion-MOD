@@ -239,7 +239,7 @@ test("identity changes persist through setup without altering the pregnancy or s
 	assert.equal(JSON.stringify(f.v.pregnancies), pregnancy); assert.equal(JSON.stringify(sibling), other);
 	assert.equal(f.api.saveInnate(0, { ...f.patch(), species: "human", monster: "", beastTransform: "" }).ok, true);
 	assert.equal(f.record.species, "human");
-	assert.equal(f.v.feats.locked, true);
+	assert.equal(f.v.feats.locked, false);
 });
 test("invalid values and unsupported combinations are atomic", () => {
 	for (const patch of [{ species: "dragon" }, { monster: "invalid" }, { intelligence: 101 }, { intelligence: "" }, { appearance: 1.2 }]) {
@@ -480,5 +480,24 @@ test("ongoing birth and child events cannot lose the records their next scene st
 			const result = action(); assert.equal(result.ok, false); assert.match(result.message, /事件|生产流程/);
 		}
 		assert.equal(JSON.stringify(f.v), before);
+	}
+});
+
+test("successful mod cheats preserve achievement eligibility and existing native locks", () => {
+	const actions = [
+		f => f.api.saveInnate(0, f.patch()),
+		f => f.api.saveSkills(0, { knowledge: 30, fitness: 20, social: 10, awareness: 0 }),
+		f => f.api.reset(0), f => f.api.settleAdult(0), f => f.api.removeChild(0),
+		f => { f.v.sexStats = { vagina: { pregnancy: { type: "parasite", fetus: [{ fertilised: false, stats: { growth: 4 } }] } } }; return f.api.parasites(true); },
+		f => { f.v.sexStats = { vagina: { pregnancy: { type: "parasite", fetus: [{ fertilised: true, daysLeft: 4 }] } } }; return f.api.parasites(false); },
+		f => { f.c.getActivePregnancies = () => [f.v.pregnancies[0]]; f.c.getDueDate = p => p.conceivedDate + 100; f.c.checkLabour = () => {}; f.c.childBaseSpecies = () => "human"; return f.api.labour(); },
+	];
+	for (const locked of [false, true]) for (const action of actions) {
+		const f = fixture(); f.v.feats.locked = locked; f.v.cheatsEnabled = false;
+		f.c.document = { getElementById: () => ({ dataset: { overlay: "cheats" }, closest: () => null, querySelector: () => ({}) }) };
+		const result = action(f);
+		assert.equal(result.ok, true, result.message);
+		assert.equal(f.v.feats.locked, locked);
+		assert.equal(f.v.cheatsEnabled, false);
 	}
 });

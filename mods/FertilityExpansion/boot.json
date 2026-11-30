@@ -4,7 +4,7 @@
     "cn": "生育拓展",
     "en": "FertilityExpansion"
   },
-  "version": "1.7.0",
+  "version": "1.7.2",
   "edition": "visual",
   "scriptFileList_inject_early": [
     "modules/eden-child-data.js",
@@ -67,7 +67,11 @@
           "findString": "<<childInteratedWith>>",
           "replace": "<<childInteratedWith>>\n<<edenRecordChildInteraction $childActivityEvent.childid $childActivityEvent.event>>",
           "debug": false,
-          "all": false
+          "all": false,
+          "edenRecords": {
+            "findString": "<<set $childRecords[$childActivityEvent.childid].development.event to false>>",
+            "replace": "<<edenRecordChildInteraction $childActivityEvent.childid $childActivityEvent.event>>\n<<set $childRecords[$childActivityEvent.childid].development.event to false>>"
+          }
         },
         {
           "passage": "Widgets children",
@@ -135,6 +139,48 @@
             "findString": "\t<<takeNPCVirginity $_fullDescription \"kiss\" \"pc\">>\n\t<<unset _npcConsensualOverride>>",
             "replace": "\t<<takeNPCVirginity $_fullDescription \"kiss\" \"pc\">>\n\t<<unset _npcConsensualOverride>>\n\t<<if typeof window.EdenPregnancySettings is \"object\">><<run window.EdenPregnancySettings.recordGwylanFairyContact(_args[0], $_type, \"kiss\")>><</if>>"
           }
+        },
+        {
+          "passage": "Gwylan Widgets",
+          "findString": "\n\t<<if !_gwylanStatus.includes(\"wantsPregnancy\")>>\n\t\t<<set $disableNormalImpregnation to true>>\n\t\t<<set $disableImpregnation to true>>\n\t<</if>>\n\n\t/* ToDo: Gwylan - delete when pregnancy is to be enabled */\n\t<<set $disableNormalImpregnation to true>>\n\t<<set $disableImpregnation to true>>",
+          "replace": "\n\t<<if !window.EdenPregnancySettings?.allowsGwylanPregnancy()>>\n\t\t<<set $disableNormalImpregnation to true>>\n\t\t<<set $disableImpregnation to true>>\n\t<</if>>",
+          "all": false,
+          "edenRecordsOnly": true
+        },
+        {
+          "passage": "Gwylan Yearning Sex",
+          "findString": "\n\t<<set $disableNormalImpregnation to true>>\n\t<<set $disableImpregnation to true>>",
+          "replace": "\n\t<<if !window.EdenPregnancySettings?.allowsGwylanPregnancy()>>\n\t\t<<set $disableNormalImpregnation to true>>\n\t\t<<set $disableImpregnation to true>>\n\t<</if>>",
+          "all": false,
+          "edenRecordsOnly": true
+        },
+        {
+          "passage": "Gwylan Ritual Sex Widgets",
+          "findString": "\n\t<<set $disableImpregnation to true>>\n\t<<set $disableNormalImpregnation to true>>",
+          "replace": "\n\t<<if !window.EdenPregnancySettings?.allowsGwylanPregnancy()>>\n\t\t<<set $disableImpregnation to true>>\n\t\t<<set $disableNormalImpregnation to true>>\n\t<</if>>",
+          "all": false,
+          "edenRecordsOnly": true
+        },
+        {
+          "passage": "Gwylan Ritual Sex Widgets",
+          "findString": "<<widget \"gwylanRitualOrgasm\">>",
+          "replace": "<<widget \"gwylanRitualOrgasm\">>\n\t<<if !window.EdenPregnancySettings?.allowsGwylanPregnancy()>>\n\t\t<<set $disableNormalImpregnation to true>>\n\t\t<<set $disableImpregnation to true>>\n\t<</if>>",
+          "all": false,
+          "edenRecordsOnly": true
+        },
+        {
+          "passage": "Gwylan Ritual Sex Widgets",
+          "findString": "<<bodyliquid \"vagina\" \"semen\">>",
+          "replace": "<<bodyliquid \"vagina\" \"semen\">><<run window.EdenPregnancySettings?.recordGwylanRitualExposure(\"vagina\")>>",
+          "all": true,
+          "edenRecordsOnly": true
+        },
+        {
+          "passage": "Gwylan Ritual Sex Widgets",
+          "findString": "<<bodyliquid \"anus\" \"semen\">>",
+          "replace": "<<bodyliquid \"anus\" \"semen\">><<run window.EdenPregnancySettings?.recordGwylanRitualExposure(\"anus\")>>",
+          "all": true,
+          "edenRecordsOnly": true
         }
       ]
     },
@@ -152,7 +198,7 @@
     },
     {
       "modName": "GameVersion",
-      "version": "=0.5.12.13"
+      "version": "=0.5.12.13 || =0.5.13.8"
     },
     {
       "modName": "TweeReplacer",

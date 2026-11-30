@@ -53,7 +53,7 @@ class DevelopmentEnvironmentTest(unittest.TestCase):
             self.assertIsNone(archive.testzip())
             boot = json.loads(archive.read("boot.json"))
             self.assertEqual("FertilityExpansion", boot["name"])
-            self.assertEqual("1.7.0", boot["version"])
+            self.assertTrue((DIR_RESULTS_ROOT / f"FertilityExpansion-v{boot['version']}-Visual.mod.zip").is_file())
             self.assertIn("modules/eden-child-data.js", boot["scriptFileList_inject_early"])
             self.assertIn("modules/eden-runtime.js", boot["scriptFileList_inject_early"])
             self.assertIn("modules/eden-script-loader.js", boot["scriptFileList_inject_early"])
@@ -61,7 +61,7 @@ class DevelopmentEnvironmentTest(unittest.TestCase):
             self.assertNotIn("modules/eden-child-data.js", boot["scriptFileList"])
             self.assertLess(boot["scriptFileList_inject_early"].index("modules/eden-save-recovery.js"),
                             boot["scriptFileList_inject_early"].index("modules/eden-save-migration.js"))
-            self.assertEqual("=0.5.12.13", next(item["version"] for item in boot["dependenceInfo"] if item["modName"] == "GameVersion"))
+            self.assertEqual("=0.5.12.13 || =0.5.13.8", next(item["version"] for item in boot["dependenceInfo"] if item["modName"] == "GameVersion"))
             self.assertNotIn("edenRecords", json.dumps(boot))
             self.assertIn("game/eden.twee", boot["tweeFileList"])
             self.assertIn("game/eden-age.twee", boot["tweeFileList"])
@@ -693,8 +693,9 @@ class DevelopmentEnvironmentTest(unittest.TestCase):
             self.assertIn("new MutationObserver(ensureOptionsTab)", options)
 
             replacements = boot["addonPlugin"][0]["params"]
-            self.assertEqual(7, len(replacements))
-            self.assertEqual({"StoryCaption", "Widgets Combat", "Widgets Sleep", "Children Activity Events", "Widgets children", "Bird Tower"}, {replacement["passage"] for replacement in replacements})
+            self.assertEqual(13, len(replacements))
+            self.assertEqual({"StoryCaption", "Widgets Combat", "Widgets Sleep", "Children Activity Events", "Widgets children", "Bird Tower",
+                              "Gwylan Widgets", "Gwylan Yearning Sex", "Gwylan Ritual Sex Widgets"}, {replacement["passage"] for replacement in replacements})
             sleep_replacement = next(item for item in replacements if item["passage"] == "Widgets Sleep")
             self.assertIn('<<case "eden_home">>', sleep_replacement["replace"])
             self.assertIn("window.EdenBedVisit.trySleepInterrupt", sleep_replacement["replace"])

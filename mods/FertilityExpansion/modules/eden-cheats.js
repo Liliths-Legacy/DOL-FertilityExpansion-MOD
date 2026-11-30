@@ -56,7 +56,6 @@
 			guard();
 			rollback = snapshot(v);
 			const message = action(v);
-			if (v.feats) v.feats.locked = true;
 			return { ok: true, message };
 		} catch (error) {
 			try { if (rollback) rollback(); }

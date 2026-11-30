@@ -19,13 +19,36 @@ def passages(path):
 
 
 class RuntimePassageTest(unittest.TestCase):
+    @unittest.skipUnless(os.environ.get("DOL_GAME_SOURCE"), "Set DOL_GAME_SOURCE to check an upstream game tree")
+    def test_selected_rules_match_upstream_source_tree(self):
+        tree = Path(os.environ["DOL_GAME_SOURCE"])
+        version = re.search(r'\bversion:\s*"([^"]+)"', (tree / "01-config/sugarcubeConfig.js").read_text())[1]
+        rules = select_runtime_patches(json.loads(BOOT.read_text()), version)["addonPlugin"][0]["params"]
+        wanted = {rule["passage"] for rule in rules}
+        native = {}
+        for file in tree.rglob("*.twee"):
+            parts = re.split(r"^:: ([^\n]+)\n", file.read_text(), flags=re.MULTILINE)
+            for title, body in zip(parts[1::2], parts[2::2]):
+                name = re.split(r"\s+[\[{]", title, maxsplit=1)[0].strip()
+                if name in wanted:
+                    native[name] = body
+        for rule in rules:
+            with self.subTest(version=version, passage=rule["passage"]):
+                count = native[rule["passage"]].count(rule["findString"])
+                if rule.get("all"):
+                    orgasm = native[rule["passage"]].split('<<widget "gwylanRitualOrgasm">>', 1)[1].split("<</widget>>", 1)[0]
+                    self.assertGreater(count, 1)
+                    self.assertEqual(count, orgasm.count(rule["findString"]))
+                else:
+                    self.assertEqual(count, 1)
+
     def test_selects_variants_without_mutating_source_or_shipping_build_metadata(self):
         source = json.loads(BOOT.read_text(encoding="utf-8"))
         before = json.dumps(source, ensure_ascii=False)
         old = select_runtime_patches(source, "0.5.11.9")
         new = select_runtime_patches(source, "0.5.12.13")
         self.assertEqual(9, len(old["addonPlugin"][0]["params"]))
-        self.assertEqual(7, len(new["addonPlugin"][0]["params"]))
+        self.assertEqual(13, len(new["addonPlugin"][0]["params"]))
         self.assertNotIn("edenRecords", json.dumps(old))
         self.assertNotIn("edenRecords", json.dumps(new))
         self.assertEqual(before, json.dumps(source, ensure_ascii=False))
@@ -48,10 +71,23 @@ class RuntimePassageTest(unittest.TestCase):
             compiled = select_runtime_patches(source, version)
             for rule in compiled["addonPlugin"][0]["params"]:
                 with self.subTest(version=version, passage=rule["passage"]):
-                    self.assertEqual(1, native[rule["passage"]].count(rule["findString"]))
-                    patched = native[rule["passage"]].replace(rule["findString"], rule["replace"], 1)
+                    body = native[rule["passage"]]
+                    matches = body.count(rule["findString"])
+                    if rule.get("all"):
+                        orgasm = body.split('<<widget "gwylanRitualOrgasm">>', 1)[1].split("<</widget>>", 1)[0]
+                        self.assertGreater(matches, 1)
+                        self.assertEqual(matches, orgasm.count(rule["findString"]))
+                    else:
+                        self.assertEqual(1, matches)
+                    patched = body.replace(rule["findString"], rule["replace"], matches)
                     self.assertNotEqual(patched, native[rule["passage"]])
                     self.assertIn(rule["replace"], patched)
+                    if rule["passage"] == "Gwylan Widgets":
+                        init = patched.split('<<widget "gwylanCombatInit">>', 1)[1].split("<</widget>>", 1)[0]
+                        self.assertNotIn("wantsPregnancy", init)
+                        self.assertIn("allowsGwylanPregnancy()", init)
+                        self.assertEqual(1, init.count("<<set $disableImpregnation to true>>"))
+                        self.assertEqual(1, init.count("<<set $disableNormalImpregnation to true>>"))
                     if uses_pregnancy_records(version):
                         self.assertNotIn("$children", rule["replace"])
                         self.assertNotIn("recordSperm", rule["replace"])

@@ -64,6 +64,21 @@
 		return npc?.fullDescription || npc?.name || "";
 	}
 
+	function allowsGwylanPregnancy() {
+		return settingEnabled() && !V.statFreeze && !V.replayScene && !V.activeNightmare;
+	}
+
+	function recordGwylanRitualExposure(orifice) {
+		if (!allowsGwylanPregnancy() || V.disableImpregnation || V.disableNormalImpregnation) return;
+		if (V.sexRitual?.penetrated !== "penis" || V.NPCList?.[0]?.fullDescription !== "Gwylan") return;
+		if (!["vagina", "anus"].includes(orifice) || V[orifice + "use"] !== "penis") return;
+		if (orifice === "vagina" && !V.player.vaginaExist) return;
+		const penis = C.npc.Gwylan?.penis;
+		if (!penis || penis === "none" || npcHasStrapon(0) || condomState(0) === "worn" || playerChastity(orifice)) return;
+		// Only the NPC-to-player direction lacks a native roll. Use the normal scene lifespan and odds.
+		window.sceneInseminate(orifice, "Gwylan", "human", "deep");
+	}
+
 	function recordNativeFairyContact(type) {
 		const gwylan = C.npc?.Gwylan;
 		if (!gwylan) return;
@@ -87,7 +102,7 @@
 		if (V.settings?.pregnancyType !== (records ? "fetish" : "silly")) return false;
 
 		apply();
-		if (V.statFreeze || V.activeNightmare || V.disableImpregnation || V.disableNormalImpregnation) return true;
+		if (V.statFreeze || V.activeNightmare || V.disableImpregnation || V.disableNormalImpregnation || V.sexRitual) return true;
 		if (genital === "hand" && V.worn?.hands?.name !== "naked") return true;
 		if (genital === "kiss" && V.worn?.face?.type?.includes("face_covering")) return true;
 		const type = spermType || C.npc?.Gwylan?.type || "human";
@@ -109,6 +124,6 @@
 		return true;
 	}
 
-	window.EdenPregnancySettings = Object.freeze({ apply, hasActivePregnancy, recordGwylanFairyContact });
+	window.EdenPregnancySettings = Object.freeze({ apply, hasActivePregnancy, allowsGwylanPregnancy, recordGwylanRitualExposure, recordGwylanFairyContact });
 	$(document).on(":storyready.edenPregnancySettings :passagedisplay.edenPregnancySettings", apply);
 })();
