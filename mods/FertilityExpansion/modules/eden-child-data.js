@@ -73,10 +73,13 @@
 
 	function parentTitleOf(child, settings, player, vars = variables()) {
 		const parents = parentsOf(child, vars);
-		const relationshipTitle = parents.mother === "pc" ? "妈妈" : "爸爸";
+		const relationshipTitle = parents.father === "pc" && parents.mother !== "pc" ? "爸爸" : "妈妈";
 		const activeSettings = settings || vars.options?.eden || vars.eden?.settings;
 		const activePlayer = player || vars.player;
 		switch (activeSettings?.parentTitleSource) {
+			case "custom":
+				if (typeof activeSettings.customParentTitle === "string") return activeSettings.customParentTitle.trim() || relationshipTitle;
+				return relationshipTitle;
 			case "identity":
 				return activePlayer?.gender === "f" ? "妈妈" : activePlayer?.gender === "m" ? "爸爸" : relationshipTitle;
 			case "appearance":

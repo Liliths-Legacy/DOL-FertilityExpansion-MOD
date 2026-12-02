@@ -53,6 +53,13 @@
 		});
 	}
 
+	$(document).on("change.edenOptions", "#eden-parent-title-source select", () => {
+		const settings = window.SugarCube.State.variables.options.eden;
+		document.getElementById("eden-custom-parent-title")?.classList.toggle("hidden", settings.parentTitleSource !== "custom");
+	});
+	$(document).on("input.edenOptions", "#eden-custom-parent-title input", event => {
+		window.SugarCube.State.variables.options.eden.customParentTitle = event.target.value;
+	});
 	$(document).on(":storyready.edenOptions :passagedisplay.edenOptions", startObserver);
 	startObserver();
 })();

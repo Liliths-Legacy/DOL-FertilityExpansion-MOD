@@ -82,6 +82,38 @@ test("parent title follows the selected source and keeps parentage as the safe d
 	assert.equal(f.api.parentTitleOf(child), "爸爸");
 });
 
+test("parentage defaults to mother for adopted children and missing parent records", () => {
+	const child = record(0, { species: "hawk", development: { adoptedDate: 0 } });
+	const f = fixture({ childRecords: [child], pregnancies: [pregnancy({ carrier: "unknown hawk", donor: "unknown hawk" })] });
+	assert.equal(f.api.parentTitleOf(child), "妈妈");
+	child.pregnancyId = null;
+	assert.equal(f.api.parentTitleOf(child), "妈妈");
+	assert.equal(f.api.parentTitleOf({}), "妈妈");
+	assert.equal(f.api.parentTitleOf({ mother: "pc", father: "pc" }), "妈妈");
+	assert.equal(f.api.parentTitleOf({ father: "pc" }), "爸爸");
+});
+
+test("a custom title is shared by all children, survives switching modes, and falls back to parentage when blank", () => {
+	const settings = { parentTitleSource: "custom", customParentTitle: "  阿鹿 & 星星🌙  " };
+	const f = fixture({ options: { eden: settings } });
+	f.window.EdenAge.normalizeSettings(settings);
+	for (const child of [{ mother: "pc" }, { father: "pc" }, { adopted: true }]) {
+		assert.equal(f.api.parentTitleOf(child), "阿鹿 & 星星🌙");
+	}
+	settings.parentTitleSource = "parentage";
+	f.window.EdenAge.normalizeSettings(settings);
+	assert.equal(f.api.parentTitleOf({ father: "pc" }), "爸爸");
+	settings.parentTitleSource = "custom";
+	assert.equal(f.api.parentTitleOf({ father: "pc" }), "阿鹿 & 星星🌙");
+	settings.customParentTitle = "　 ";
+	assert.equal(f.api.parentTitleOf({ father: "pc" }), "爸爸");
+	assert.equal(f.api.parentTitleOf({ adopted: true }), "妈妈");
+	delete settings.customParentTitle;
+	f.window.EdenAge.normalizeSettings(settings);
+	assert.equal(settings.customParentTitle, "");
+	assert.equal(f.api.parentTitleOf({}), "妈妈");
+});
+
 test("legacy composite keys stay exact; new arrays take priority over stale legacy data", () => {
 	const old = { childId: "pc|Robin|0", type: "human", location: "home" };
 	const f = fixture({ children: { "pc|Robin|0": old } });

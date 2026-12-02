@@ -48,7 +48,8 @@
 		settings.immediateLifeStory = settings.immediateLifeStory === true;
 		settings.allowSterilePregnancy = settings.allowSterilePregnancy === true;
 		settings.showHallHotspots = settings.showHallHotspots !== false;
-		settings.parentTitleSource = ["parentage", "identity", "appearance"].includes(settings.parentTitleSource) ? settings.parentTitleSource : "parentage";
+		settings.parentTitleSource = ["parentage", "identity", "appearance", "custom"].includes(settings.parentTitleSource) ? settings.parentTitleSource : "parentage";
+		if (typeof settings.customParentTitle !== "string") settings.customParentTitle = "";
 		settings.enableNightVisits = settings.enableNightVisits !== false;
 	}
 

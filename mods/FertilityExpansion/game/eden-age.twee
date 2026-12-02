@@ -2,7 +2,7 @@
 <<widget "edenNormalizeAgeSettings">>
 <<if typeof window.EdenRuntime?.isReady is "function" and window.EdenRuntime.isReady()>><<silently>>
 	<<if $options.eden is undefined or typeof $options.eden isnot "object" or Array.isArray($options.eden)>>
-		<<set $options.eden to { maturityDays: 90, neverAutoAdult: false, resetAgeOnTransfer: false, allowHumanDescendants: false, lifeStoryPrompt: "", immediateLifeStory: false, allowSterilePregnancy: false, showHallHotspots: true, parentTitleSource: "parentage", enableNightVisits: true }>>
+	<<set $options.eden to { maturityDays: 90, neverAutoAdult: false, resetAgeOnTransfer: false, allowHumanDescendants: false, lifeStoryPrompt: "", immediateLifeStory: false, allowSterilePregnancy: false, showHallHotspots: true, parentTitleSource: "parentage", customParentTitle: "", enableNightVisits: true }>>
 	<</if>>
 	<<if typeof $options.eden.showHallHotspots isnot "boolean">><<set $options.eden.showHallHotspots to true>><</if>>
 	<<run window.EdenAge.normalizeSettings($options.eden)>>
@@ -44,15 +44,18 @@
 			<small>开启后可以将培养对象扩展至非动物转化的纯人类。仅为功能性选项，不考虑年龄逻辑。</small>
 		</div>
 		<div class="settingsToggleItemWide">
-			<label>孩子对你的称呼来源：
+			<label id="eden-parent-title-source">孩子对你的称呼来源：
 				<<listbox "$options.eden.parentTitleSource" autoselect>>
 					<<option "根据受孕／授孕角色（默认）" "parentage">>
 					<<option "根据自我的性别认知" "identity">>
 					<<option "根据外表表现动态判断" "appearance">>
+					<<option "自定义称呼" "custom">>
 				<</listbox>>
 			</label>
-			<br>
-			<small>分别依据你是否生下孩子、你在原版中的自我性别认知，或当前外表被判断为男性／女性来使用“爸爸”或“妈妈”。自我认知为“两者皆非”时沿用默认亲缘称呼。</small>
+			<div id="eden-custom-parent-title" @class="$options.eden.parentTitleSource is 'custom' ? '' : 'hidden'">
+				<label>所有孩子称呼你为 <<textbox "$options.eden.customParentTitle" $options.eden.customParentTitle>></label>
+				<small>留空时按亲缘称呼。</small>
+			</div>
 		</div>
 		<div class="settingsToggleItemWide">
 			<span class="gold">种族成年修正：</span>

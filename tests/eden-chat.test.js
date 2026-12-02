@@ -154,6 +154,37 @@ test("character cards persist independently and established career is preserved"
 	await f.answer(0, { is_reply: "no", reply_content: [] });
 });
 
+test("an adopted child's chat defaults to mother while preserving the adoptive relationship", async () => {
+	const f = fixture();
+	const snapshot = f.window.EdenLifeStory.buildSnapshot();
+	f.window.EdenLifeStory.buildSnapshot = () => ({ ...snapshot, pcParentRole: "adoptive" });
+	const session = f.api.open("c");
+	await session.done;
+	session.send("你好");
+	await tick();
+	const [instruction, data] = f.requests[0].messages;
+	assert.ok(instruction.content.includes("使用人物资料中的 pcParentTitle"));
+	assert.ok(data.content.includes('"pcParentTitle":"妈妈"'));
+	assert.ok(data.content.includes('"pcParentRole":"adoptive"'));
+	await f.answer(0, { is_reply: "no", reply_content: [] });
+});
+
+test("adult chat uses the current custom title verbatim as character data", async () => {
+	const f = fixture();
+	f.variables.children = { c: { name: "琳", mother: "pc" } };
+	f.variables.options = { eden: { parentTitleSource: "custom", customParentTitle: "阿鹿🌙" } };
+	vm.runInNewContext(fs.readFileSync(path.join(__dirname, "../mods/FertilityExpansion/modules/eden-child-data.js"), "utf8"), { window: f.window });
+	const session = f.api.open("c");
+	await session.done;
+	f.variables.options.eden.customParentTitle = " 鹿 & 星星 ";
+	session.send("你好");
+	await tick();
+	const [instruction, data] = f.requests[0].messages;
+	assert.ok(data.content.includes('"pcParentTitle":"鹿 & 星星"'));
+	assert.ok(!instruction.content.includes("鹿 & 星星"));
+	await f.answer(0, { is_reply: "no", reply_content: [] });
+});
+
 test("lost contact and animals cannot start adult chat", () => {
 	const f = fixture(); f.record.adult.contactStatus = "lost";
 	assert.throws(() => f.api.open("c"), /无法联系/);

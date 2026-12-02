@@ -7,7 +7,7 @@
 	<<set _edenDialogueId to $eden.activeEncounterChildId>>
 	<<set _edenDialogueChild to window.EdenChildData.get(_edenDialogueId)>>
 	<<set _edenDialogueRecord to window.EdenChildData.hasId(_edenDialogueId) ? $eden.children[_edenDialogueId] : undefined>>
-	<<set _edenDialogueParentTitle to window.EdenChildData.parentTitleOf(_edenDialogueChild)>>
+	<<set _edenDialogueParentTitle to Util.escapeMarkup(window.EdenChildData.parentTitleOf(_edenDialogueChild))>>
 	<<if _edenDialogueChild and _edenDialogueRecord and ($NPCList[0].mouth is 0 or $NPCList[0].mouth is "speech_only")>>
 		<<if $consensual isnot 1 or $enemyanger gte 20>>
 			<br><span class="red"><<print [

@@ -29,13 +29,14 @@
 		return pack("【角色定位】\n你是人物经历档案整理员。\n【任务设定】\n把经历整理为最多30条，保留重要事实、原有时间范围、关系变化与未完事项，合并重复，删除无关琐事。不创造新事实。start/end必须使用输入时间戳，单位为游戏内秒；合并记录取原记录覆盖范围。\n【输出格式】\n只返回JSON对象：{\"experiences\":[{\"start\":0,\"end\":0,\"content\":\"保留的经历\"}]}，至少1条最多30条。", `【待整理经历】\n${JSON.stringify(entries)}`);
 	}
 	function conversation(context, history, messages) {
-		const person = context.person;
-		const role = ["妈妈", "爸爸"].includes(person.pcParentTitle) ? person.pcParentTitle
-			: person.pcParentRole === "mother" ? "妈妈" : person.pcParentRole === "father" ? "爸爸" : "家长";
+		const person = { ...context.person };
+		if (typeof person.pcParentTitle !== "string" || !person.pcParentTitle.trim()) {
+			person.pcParentTitle = person.pcParentRole === "father" ? "爸爸" : "妈妈";
+		}
 		const formatMessages = list => list.map(item => `<${item.sender}><${window.EdenChat.timeLabel(item.time)}>：${item.content}`).join("\n");
 		return pack([
 			`【角色定位】\n你的名字叫“${person.name}”，是一名已经成年的${person.gender}，种族为${person.species}。你是对话对象的孩子。\n${describe(person)}\n除此之外，你还需要满足以下人设：${context.characterCard || "以已有档案为准"}`,
-			`【对话对象介绍】\n对方名叫${context.identity.name || "家长"}，是你的${role}。\n对方简介：${context.identity.profile || "未填写"}`,
+			`【对话对象介绍】\n对方名叫${context.identity.name || "家长"}。需要称呼对方时，使用人物资料中的 pcParentTitle。\n对方简介：${context.identity.profile || "未填写"}`,
 			"【任务设定】\n结合上下文判断是否需要立刻回答。对方明确要求回复或回答时应回答；对方的话尚未陈述完整时不应回答；其他情况依性格决定。尽量每句不超过15个字，需要长答时分句，按严格顺序发送。每个分句至多一句，可以把一句拆为多条。非必要不用emoji。注意时间间隔，不把几天前的对话当作刚发生。经历里的私人信息不代表对方已经知情。",
 			"【输出格式】\n只返回合法JSON对象，不要代码块或解释。格式为{\"is_reply\":\"yes\",\"reply_content\":[\"第一句\",\"第二句\"]}。is_reply只能为yes或no；no时reply_content必须为空数组；yes时必须为非空字符串数组。",
 		].join("\n\n"), [
