@@ -141,6 +141,13 @@
           }
         },
         {
+          "passage": "Widgets Effects Man",
+          "findString": "<<if $NPCList[$penistarget].fullDescription is \"Gwylan\">>",
+          "replace": "<<if $NPCList[$penistarget].fullDescription is \"Gwylan\" and !window.EdenPregnancySettings?.allowsGwylanPregnancy()>>",
+          "all": false,
+          "edenRecordsOnly": true
+        },
+        {
           "passage": "Gwylan Widgets",
           "findString": "\n\t<<if !_gwylanStatus.includes(\"wantsPregnancy\")>>\n\t\t<<set $disableNormalImpregnation to true>>\n\t\t<<set $disableImpregnation to true>>\n\t<</if>>\n\n\t/* ToDo: Gwylan - delete when pregnancy is to be enabled */\n\t<<set $disableNormalImpregnation to true>>\n\t<<set $disableImpregnation to true>>",
           "replace": "\n\t<<if !window.EdenPregnancySettings?.allowsGwylanPregnancy()>>\n\t\t<<set $disableNormalImpregnation to true>>\n\t\t<<set $disableImpregnation to true>>\n\t<</if>>",

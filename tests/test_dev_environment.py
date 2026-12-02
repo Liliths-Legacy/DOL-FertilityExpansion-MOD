@@ -693,8 +693,8 @@ class DevelopmentEnvironmentTest(unittest.TestCase):
             self.assertIn("new MutationObserver(ensureOptionsTab)", options)
 
             replacements = boot["addonPlugin"][0]["params"]
-            self.assertEqual(13, len(replacements))
-            self.assertEqual({"StoryCaption", "Widgets Combat", "Widgets Sleep", "Children Activity Events", "Widgets children", "Bird Tower",
+            self.assertEqual(14, len(replacements))
+            self.assertEqual({"StoryCaption", "Widgets Combat", "Widgets Effects Man", "Widgets Sleep", "Children Activity Events", "Widgets children", "Bird Tower",
                               "Gwylan Widgets", "Gwylan Yearning Sex", "Gwylan Ritual Sex Widgets"}, {replacement["passage"] for replacement in replacements})
             sleep_replacement = next(item for item in replacements if item["passage"] == "Widgets Sleep")
             self.assertIn('<<case "eden_home">>', sleep_replacement["replace"])

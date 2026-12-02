@@ -48,7 +48,7 @@ class RuntimePassageTest(unittest.TestCase):
         old = select_runtime_patches(source, "0.5.11.9")
         new = select_runtime_patches(source, "0.5.12.13")
         self.assertEqual(9, len(old["addonPlugin"][0]["params"]))
-        self.assertEqual(13, len(new["addonPlugin"][0]["params"]))
+        self.assertEqual(14, len(new["addonPlugin"][0]["params"]))
         self.assertNotIn("edenRecords", json.dumps(old))
         self.assertNotIn("edenRecords", json.dumps(new))
         self.assertEqual(before, json.dumps(source, ensure_ascii=False))
@@ -82,6 +82,12 @@ class RuntimePassageTest(unittest.TestCase):
                     patched = body.replace(rule["findString"], rule["replace"], matches)
                     self.assertNotEqual(patched, native[rule["passage"]])
                     self.assertIn(rule["replace"], patched)
+                    if rule["passage"] == "Widgets Effects Man":
+                        action = patched.split('<<if $penisaction is "forceImpregnation">>', 1)[1]
+                        tattoo, success = action.split("<</if>>", 1)[0].split("<<else>>")
+                        self.assertIn('is "Gwylan" and !window.EdenPregnancySettings?.allowsGwylanPregnancy()', tattoo)
+                        self.assertIn("Gwylan's tattoo sparks.", tattoo)
+                        self.assertIn("<<set _npcForceImpregnation to true>>", success)
                     if rule["passage"] == "Gwylan Widgets":
                         init = patched.split('<<widget "gwylanCombatInit">>', 1)[1].split("<</widget>>", 1)[0]
                         self.assertNotIn("wantsPregnancy", init)
